@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#edf1fa">
+  <meta name="description" content="在浏览器中连接串口、收发数据并查看日志。">
+  <title>串口工作台</title>
+  <script>
+    try { const theme = localStorage.getItem('serial-workbench-theme'); document.documentElement.dataset.theme = ['light', 'dark'].includes(theme) ? theme : 'system'; } catch { document.documentElement.dataset.theme = 'system'; }
+  </script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='19' fill='%235965e9'/%3E%3Cpath d='m17 22 10 10-10 10m17 0h13' fill='none' stroke='white' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-terminal" viewBox="0 0 24 24"><path d="m5 6 6 6-6 6m9 0h5"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24"><path d="M8 3v5m8-5v5M6 8h12v3a6 6 0 0 1-6 6v4M4 8h16"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="m21 3-7 18-4-7-7-4 18-7ZM10 14 21 3"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M15 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 14h12l1-14M10 10v6m4-6v6"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 13a9 9 0 1 1-10-10 7 7 0 0 0 10 10Z"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="3"/><path d="M12 17v4m-4 0h8"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m8 10 4 4 4-4"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.01"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-wave" viewBox="0 0 24 24"><path d="M2 12h4l3-8 6 16 3-8h4"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.76-.24.76-.53v-2.08c-3.1.68-3.76-1.32-3.76-1.32-.5-1.3-1.24-1.64-1.24-1.64-1.01-.7.08-.69.08-.69 1.12.08 1.71 1.15 1.71 1.15 1 .1.77 2.01 3.36 1.52.1-.72.39-1.21.7-1.49-2.48-.28-5.09-1.24-5.09-5.52 0-1.22.44-2.22 1.15-3-.12-.28-.5-1.42.11-2.96 0 0 .94-.3 3.05 1.15a10.6 10.6 0 0 1 5.55 0c2.11-1.45 3.05-1.15 3.05-1.15.61 1.54.23 2.68.11 2.96.72.78 1.15 1.78 1.15 3 0 4.29-2.61 5.24-5.1 5.51.4.35.75 1.03.75 2.08V22c0 .29.2.63.76.52A11.1 11.1 0 0 0 12 .9Z"/></symbol>
+  </svg>
+
+  <div class="workspace">
+    <header class="page-header">
+      <a class="brand" href="./" aria-label="串口工作台" data-i18n-aria-label="appName"><span class="brand-mark"><svg class="icon"><use href="#i-terminal"/></svg></span><span class="brand-name"><span data-i18n="appName">串口工作台</span><small data-i18n="appSubtitle">Web Serial</small></span></a>
+      <div class="header-actions">
+        <a class="github-link" id="github-link" href="https://github.com/" target="_blank" rel="noopener noreferrer" title="GitHub 项目" aria-label="GitHub 项目" data-i18n-title="githubProject" data-i18n-aria-label="githubProject"><svg class="icon"><use href="#i-github"/></svg></a>
+        <label class="language-control" for="language-select"><span data-i18n="language">语言</span><select id="language-select" aria-label="语言" data-i18n-aria-label="languageSelect"><option value="zh-CN">中文</option><option value="en">English</option></select></label>
+        <div class="theme-control segmented" role="group" aria-label="页面主题" data-i18n-aria-label="themeGroup">
+          <button type="button" class="icon-button is-active" data-theme="system" title="跟随系统" aria-label="跟随系统" aria-pressed="true"><svg class="icon"><use href="#i-monitor"/></svg></button>
+          <button type="button" class="icon-button" data-theme="light" title="浅色主题" aria-label="浅色主题" aria-pressed="false"><svg class="icon"><use href="#i-sun"/></svg></button>
+          <button type="button" class="icon-button" data-theme="dark" title="深色主题" aria-label="深色主题" aria-pressed="false"><svg class="icon"><use href="#i-moon"/></svg></button>
+        </div>
+      </div>
+    </header>
+
+    <section class="intro" aria-labelledby="page-title"><div><h1 id="page-title" data-i18n="pageTitle">串口调试</h1><p class="intro-copy" data-i18n="pageSubtitle">选择设备、配置参数并收发数据。</p></div><div class="session-badge" id="session-badge"><span class="status-dot"></span><span id="session-label" data-i18n="notConnected">尚未连接</span></div></section>
+    <div class="compatibility-banner glass" id="compatibility-banner" role="alert" hidden><svg class="icon"><use href="#i-info"/></svg><p id="compatibility-message"></p></div>
+    <noscript><p class="compatibility-banner">请启用 JavaScript 后使用串口工作台。</p></noscript>
+
+    <main class="workbench">
+      <aside class="connection-panel glass" aria-labelledby="connection-title">
+        <div class="panel-heading"><span class="section-icon"><svg class="icon"><use href="#i-plug"/></svg></span><div><h2 id="connection-title" data-i18n="connectDevice">连接设备</h2><p data-i18n="connectHint">选择并配置串口</p></div></div>
+        <div class="device-card" id="device-card"><span class="device-symbol"><svg class="icon"><use href="#i-plug"/></svg></span><strong id="device-name" data-i18n="noDevice">还没有选择设备</strong><span id="device-description" data-i18n="authorizeHint">授权后即可访问你的串口</span><button type="button" class="button button-secondary" id="choose-port"><svg class="icon"><use href="#i-plug"/></svg><span data-i18n="choosePort">选择串口</span><svg class="icon arrow-icon"><use href="#i-arrow"/></svg></button></div>
+        <form id="connection-form">
+          <fieldset id="connection-fields"><legend class="sr-only" data-i18n="serialOptions">串口连接参数</legend>
+            <div class="field" id="authorized-field" hidden><label for="authorized-ports" data-i18n="authorizedPort">已授权设备</label><div class="select-wrap"><select id="authorized-ports"><option value="" data-i18n="chooseAuthorized">选择已授权设备</option></select><svg class="icon"><use href="#i-chevron"/></svg></div></div>
+            <div class="configuration-heading"><span data-i18n="serialSettings">串口参数</span></div>
+            <div class="field"><label for="baud-rate" data-i18n="baudRate">波特率</label><div class="select-wrap"><select id="baud-rate" name="baudRate"><option>9600</option><option>19200</option><option>38400</option><option>57600</option><option selected>115200</option><option>230400</option><option>460800</option><option>921600</option><option value="custom" data-i18n="custom">自定义</option></select><svg class="icon"><use href="#i-chevron"/></svg></div></div>
+            <div class="field" id="custom-baud-field" hidden><label for="custom-baud" data-i18n="customBaud">自定义波特率</label><input id="custom-baud" type="number" min="1" max="4294967295" step="1" value="115200" inputmode="numeric"></div>
+            <div class="field-grid"><div class="field"><label for="data-bits" data-i18n="dataBits">数据位</label><div class="select-wrap"><select id="data-bits"><option value="8">8 bits</option><option value="7">7 bits</option></select><svg class="icon"><use href="#i-chevron"/></svg></div></div><div class="field"><label for="stop-bits" data-i18n="stopBits">停止位</label><div class="select-wrap"><select id="stop-bits"><option value="1">1 bit</option><option value="2">2 bits</option></select><svg class="icon"><use href="#i-chevron"/></svg></div></div><div class="field"><label for="parity" data-i18n="parity">校验位</label><div class="select-wrap"><select id="parity"><option value="none" data-i18n="none">无校验</option><option value="even" data-i18n="even">偶校验</option><option value="odd" data-i18n="odd">奇校验</option></select><svg class="icon"><use href="#i-chevron"/></svg></div></div><div class="field"><label for="flow-control" data-i18n="flowControl">流控制</label><div class="select-wrap"><select id="flow-control"><option value="none" data-i18n="noneFlow">无流控</option><option value="hardware" data-i18n="hardwareFlow">硬件流控</option></select><svg class="icon"><use href="#i-chevron"/></svg></div></div></div>
+          </fieldset>
+          <button type="submit" class="button button-primary connect-button" id="connect-button" disabled><svg class="icon"><use href="#i-plug"/></svg><span id="connect-label" data-i18n="connectPort">连接串口</span></button>
+        </form>
+        <div class="connection-note"><span class="status-dot" id="connection-dot"></span><span id="connection-note" data-i18n="selectFirst">选择设备后，点击连接串口</span></div>
+      </aside>
+
+      <section class="console-column" aria-label="串口收发工作区" data-i18n-aria-label="serialWorkspace">
+        <section class="log-panel glass" id="log-panel" aria-labelledby="log-title">
+          <div class="log-heading"><div class="log-title-group"><span class="section-icon"><svg class="icon"><use href="#i-wave"/></svg></span><h2 id="log-title" data-i18n="dataLog">数据日志</h2><span class="live-badge" id="live-badge"><span class="status-dot"></span><span data-i18n="live">实时</span></span></div><span class="log-count" id="log-count">0 条记录</span></div>
+          <div class="log-toolbar"><div class="log-view-controls"><div class="segmented format-switch" role="group" aria-label="日志显示格式" data-format="log" data-i18n-aria-label="logFormat"><button type="button" class="is-active" data-log-format="text" data-i18n="text" aria-pressed="true">文本</button><button type="button" data-log-format="hex" data-i18n="hex" aria-pressed="false">HEX</button></div><label class="toggle-label"><input type="checkbox" id="show-timestamp" checked><span class="toggle-track" aria-hidden="true"></span><span data-i18n="showTimestamp">时间戳</span></label><label class="toggle-label"><input type="checkbox" id="auto-scroll" checked><span class="toggle-track" aria-hidden="true"></span><span data-i18n="autoScroll">自动滚动</span></label></div><div class="log-actions"><button type="button" class="toolbar-button" id="copy-log" disabled title="复制全部日志" data-i18n-title="copy"><svg class="icon"><use href="#i-copy"/></svg><span data-i18n="copy">复制</span></button><button type="button" class="toolbar-button" id="export-log" disabled title="导出全部日志为 TXT" data-i18n-title="export"><svg class="icon"><use href="#i-download"/></svg><span data-i18n="export">导出</span></button><span class="toolbar-divider"></span><button type="button" class="toolbar-button" id="clear-log" disabled title="清空日志" data-i18n-title="clear"><svg class="icon"><use href="#i-trash"/></svg><span data-i18n="clear">清空</span></button></div></div>
+          <div class="log-columns" aria-hidden="true"><span data-i18n="timestamp">时间戳</span><span data-i18n="direction">方向</span><span data-i18n="content">数据内容</span></div>
+          <div class="log-viewport" id="log-viewport" tabindex="0" aria-label="串口日志，可使用方向键滚动" data-i18n-aria-label="logViewport"><div class="log-entries" id="log-entries" role="list" aria-label="串口日志记录" data-i18n-aria-label="logEntries"></div><div class="empty-state" id="empty-state"><h3 id="empty-title" data-i18n="emptyTitle">暂无数据</h3><p id="empty-description" data-i18n="emptyDescription">连接串口后，接收和发送的数据会显示在这里。</p></div></div>
+          <div class="log-footer"><div class="traffic-stats"><span><i class="legend-dot rx-dot"></i>RX <strong id="rx-count">0</strong><small>B</small></span><span><i class="legend-dot tx-dot"></i>TX <strong id="tx-count">0</strong><small>B</small></span></div><span class="retention-note" id="retention-note" title="最多保留 10,000 条记录 / 10 MiB 原始数据" data-i18n-title="retentionTitle">HH:mm:ss.SSS<span class="footer-dot">·</span>UTF-8</span></div>
+        </section>
+        <section class="send-panel glass" aria-labelledby="send-title"><form id="send-form"><div class="send-heading"><div class="send-title-group"><span class="section-icon"><svg class="icon"><use href="#i-send"/></svg></span><h2 id="send-title" data-i18n="sendData">发送数据</h2></div><div class="segmented format-switch" role="group" aria-label="发送数据格式" data-send="format" data-i18n-aria-label="sendFormat"><button type="button" class="is-active" data-send-format="text" data-i18n="text" aria-pressed="true">文本</button><button type="button" data-send-format="hex" data-i18n="hex" aria-pressed="false">HEX</button></div></div><label class="sr-only" for="send-input" data-i18n="sendInput">要发送的数据</label><textarea id="send-input" rows="2" placeholder="输入要发送的内容…" data-i18n-placeholder="sendPlaceholder" spellcheck="false" aria-describedby="send-hint send-error"></textarea><p class="send-error" id="send-error" role="alert" hidden></p><div class="send-footer"><div class="line-ending-control"><label for="line-ending" data-i18n="lineEnding">追加换行</label><div class="select-wrap"><select id="line-ending"><option value="none" data-i18n="noneLineEnding">无</option><option value="lf">LF (\n)</option><option value="cr">CR (\r)</option><option value="crlf">CRLF (\r\n)</option></select><svg class="icon"><use href="#i-chevron"/></svg></div></div><span class="send-hint" id="send-hint" data-i18n="sendShortcut">Ctrl / ⌘ + Enter 发送</span><button type="submit" class="button button-primary send-button" id="send-button" disabled><span id="send-label" data-i18n="connectToSend">连接后发送</span><svg class="icon"><use href="#i-send"/></svg></button></div></form></section>
+      </section>
+    </main>
+    <footer class="page-footer"><span><span class="footer-status-dot"></span><span data-i18n="footerText">数据仅在本地处理。</span></span><span>WEB SERIAL</span></footer>
+  </div>
+  <div class="toast-region" id="toast-region" role="status" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>

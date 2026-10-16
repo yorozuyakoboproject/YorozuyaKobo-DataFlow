@@ -111,6 +111,8 @@ select:disabled, fieldset:disabled select, fieldset:disabled input { opacity: .5
 select option { color: var(--ink); background: var(--page); }
 .select-wrap { position: relative; }
 .select-wrap > .icon { position: absolute; pointer-events: none; right: 10px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--muted); }
+.baud-input-group { display: grid; grid-template-columns: minmax(0, 1fr) 82px; gap: 8px; }
+.baud-input-group input { min-width: 0; }
 .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 11px; }
 .connect-button { width: 100%; margin-top: 5px; min-height: 42px; }
 .connection-note { color: var(--muted); display: flex; gap: 7px; justify-content: center; align-items: center; font-size: 10px; margin-top: 12px; line-height: 1.6; text-align: center; }
@@ -399,3 +401,25 @@ textarea::placeholder { font-size: .75rem; }
   .retention-note { font-size: .625rem; }
   .github-link { width: 27px; height: 27px; }
 }
+
+.serial-tools { margin-top: 15px; padding: 13px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.serial-tools-heading { display: flex; align-items: center; gap: 8px; font-size: 11px; list-style: none; cursor: pointer; }
+.serial-tools-heading::-webkit-details-marker { display: none; }
+.serial-tools-heading:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+.serial-tools-heading strong { flex-shrink: 0; }
+.serial-tools-heading span { margin-left: auto; min-width: 0; color: var(--muted); font-size: 10px; overflow-wrap: anywhere; }
+.serial-tools-heading > .icon { width: 14px; height: 14px; flex-shrink: 0; color: var(--muted); transform: rotate(-90deg); }
+.serial-tools[open] > .serial-tools-heading { margin-bottom: 11px; }
+.serial-tools[open] > .serial-tools-heading > .icon { transform: none; }
+.baud-test-limit { margin-bottom: 11px; }
+.serial-tool-actions { display: grid; gap: 8px; }
+.serial-tools-hint { margin: 10px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+.serial-tool-button { width: 100%; min-height: 33px; padding: 7px 10px; font-size: 10px; }
+.serial-tool-button .icon { width: 14px; height: 14px; }
+.serial-tool-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.serial-tool-stats span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.serial-tool-stats small { color: var(--muted); font-size: 9px; }
+.serial-tool-stats strong { font-size: 11px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.serial-tool-stats .serial-tool-stats-title { grid-column: 1 / -1; font-size: 10px; color: var(--muted); }
+.baud-test-result { margin: 11px 0 0; color: var(--accent); font-size: 10px; line-height: 1.5; }
+@media (max-width: 780px) { .serial-tools { grid-column: 1 / -1; } }

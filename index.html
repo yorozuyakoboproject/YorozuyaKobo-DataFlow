@@ -60,10 +60,46 @@
             <div class="field" id="authorized-field" hidden><label for="authorized-ports" data-i18n="authorizedPort">已授权设备</label><div class="select-wrap"><select id="authorized-ports"><option value="" data-i18n="chooseAuthorized">选择已授权设备</option></select><svg class="icon"><use href="#i-chevron"/></svg></div></div>
             <div class="configuration-heading"><span data-i18n="serialSettings">串口参数</span></div>
             <div class="field"><label for="baud-rate" data-i18n="baudRate">波特率</label><div class="select-wrap"><select id="baud-rate" name="baudRate"><option>9600</option><option>19200</option><option>38400</option><option>57600</option><option selected>115200</option><option>230400</option><option>460800</option><option>921600</option><option value="custom" data-i18n="custom">自定义</option></select><svg class="icon"><use href="#i-chevron"/></svg></div></div>
-            <div class="field" id="custom-baud-field" hidden><label for="custom-baud" data-i18n="customBaud">自定义波特率</label><input id="custom-baud" type="number" min="1" max="4294967295" step="1" value="115200" inputmode="numeric"></div>
+            <div class="field" id="custom-baud-field" hidden>
+              <label for="custom-baud" data-i18n="customBaud">自定义波特率</label>
+              <div class="baud-input-group">
+                <input id="custom-baud" type="number" min="1" max="4294967295" step="any" value="115200" inputmode="decimal">
+                <div class="select-wrap"><select id="custom-baud-unit" aria-label="波特率单位" data-i18n-aria-label="customBaudUnit"><option value="1">baud</option><option value="1000">k</option><option value="1000000">M</option></select><svg class="icon"><use href="#i-chevron"/></svg></div>
+              </div>
+            </div>
             <div class="field-grid"><div class="field"><label for="data-bits" data-i18n="dataBits">数据位</label><div class="select-wrap"><select id="data-bits"><option value="8">8 bits</option><option value="7">7 bits</option></select><svg class="icon"><use href="#i-chevron"/></svg></div></div><div class="field"><label for="stop-bits" data-i18n="stopBits">停止位</label><div class="select-wrap"><select id="stop-bits"><option value="1">1 bit</option><option value="2">2 bits</option></select><svg class="icon"><use href="#i-chevron"/></svg></div></div><div class="field"><label for="parity" data-i18n="parity">校验位</label><div class="select-wrap"><select id="parity"><option value="none" data-i18n="none">无校验</option><option value="even" data-i18n="even">偶校验</option><option value="odd" data-i18n="odd">奇校验</option></select><svg class="icon"><use href="#i-chevron"/></svg></div></div><div class="field"><label for="flow-control" data-i18n="flowControl">流控制</label><div class="select-wrap"><select id="flow-control"><option value="none" data-i18n="noneFlow">无流控</option><option value="hardware" data-i18n="hardwareFlow">硬件流控</option></select><svg class="icon"><use href="#i-chevron"/></svg></div></div></div>
           </fieldset>
-          <button type="submit" class="button button-primary connect-button" id="connect-button" disabled><svg class="icon"><use href="#i-plug"/></svg><span id="connect-label" data-i18n="connectPort">连接串口</span></button>
+          <details class="serial-tools" id="serial-tools" aria-labelledby="serial-tools-title">
+            <summary class="serial-tools-heading"><strong id="serial-tools-title" data-i18n="serialTools">串口工具</strong><span id="serial-tool-status" data-i18n="loopbackIdle">未运行</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
+            <div class="field baud-test-limit">
+              <label for="baud-test-max" data-i18n="baudTestMax">测速上限（波特率）</label>
+              <div class="baud-input-group">
+                <input type="number" id="baud-test-max" min="0.0096" max="4294.967295" step="any" value="100" inputmode="decimal">
+                <div class="select-wrap"><select id="baud-test-max-unit" aria-label="测速上限单位" data-i18n-aria-label="baudTestMaxUnit"><option value="1">baud</option><option value="1000">k</option><option value="1000000" selected>M</option></select><svg class="icon"><use href="#i-chevron"/></svg></div>
+              </div>
+            </div>
+            <div class="serial-tool-actions">
+              <button type="button" class="button button-secondary serial-tool-button" id="loopback-button" disabled><svg class="icon"><use href="#i-wave"/></svg><span id="loopback-label" data-i18n="startLoopback">开启回环模式</span></button>
+              <button type="button" class="button button-secondary serial-tool-button" id="baud-test-button" disabled><svg class="icon"><use href="#i-wave"/></svg><span id="baud-test-label" data-i18n="startBaudTest">开始回环测速</span></button>
+            </div>
+            <p class="serial-tools-hint" data-i18n="serialToolsHint">两项功能互斥，请手动开启或停止。</p>
+            <div class="serial-tool-stats" id="loopback-stats" aria-live="polite" hidden>
+              <strong class="serial-tool-stats-title" data-i18n="loopbackStats">回环统计</strong>
+              <span><small data-i18n="loopbackRate">误码率</small><strong id="loopback-rate">0.00%</strong></span>
+              <span><small data-i18n="loopbackSent">发送</small><strong id="loopback-sent">0 B</strong></span>
+              <span><small data-i18n="loopbackReceived">接收</small><strong id="loopback-received">0 B</strong></span>
+              <span><small data-i18n="loopbackErrors">错误</small><strong id="loopback-errors">0 B</strong></span>
+            </div>
+            <div class="serial-tool-stats" id="baud-test-stats" aria-live="polite" hidden>
+              <strong class="serial-tool-stats-title" data-i18n="baudTestStats">测速统计</strong>
+              <span><small data-i18n="loopbackRate">误码率</small><strong id="baud-test-rate">0.00%</strong></span>
+              <span><small data-i18n="loopbackSent">发送</small><strong id="baud-test-sent">0 B</strong></span>
+              <span><small data-i18n="loopbackReceived">接收</small><strong id="baud-test-received">0 B</strong></span>
+              <span><small data-i18n="loopbackErrors">错误</small><strong id="baud-test-errors">0 B</strong></span>
+            </div>
+            <p class="baud-test-result" id="baud-test-result" hidden></p>
+          </details>
+          <button type="submit" formnovalidate class="button button-primary connect-button" id="connect-button" disabled><svg class="icon"><use href="#i-plug"/></svg><span id="connect-label" data-i18n="connectPort">连接串口</span></button>
         </form>
         <div class="connection-note"><span class="status-dot" id="connection-dot"></span><span id="connection-note" data-i18n="selectFirst">选择设备后，点击连接串口</span></div>
       </aside>

@@ -1,0 +1,28 @@
+{
+  "name": "@workbench/app",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 4173",
+    "build": "vite build",
+    "preview": "vite preview --port 4173"
+  },
+  "dependencies": {
+    "@workbench/sdk": "*",
+    "@workbench/kernel": "*",
+    "@workbench/ui-solid": "*",
+    "@workbench/plugin-theme-glass": "*",
+    "@workbench/plugin-transport-serial": "*",
+    "@workbench/plugin-transport-mock": "*",
+    "@workbench/plugin-tool-loopback": "*",
+    "@workbench/plugin-codec-streams": "*",
+    "@workbench/plugin-widget-terminal": "*",
+    "@workbench/plugin-widget-scope": "*",
+    "@workbench/plugin-widget-controls": "*",
+    "@workbench/plugin-manager-perf": "*",
+    "@workbench/plugin-manager-plugins": "*",
+    "@workbench/plugin-shell-workbench": "*",
+    "solid-js": "^1.9.5"
+  }
+}

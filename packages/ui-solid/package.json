@@ -1,0 +1,12 @@
+{
+  "name": "@workbench/ui-solid",
+  "version": "1.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.tsx"
+  },
+  "dependencies": {
+    "@workbench/sdk": "*",
+    "solid-js": "^1.9.5"
+  }
+}

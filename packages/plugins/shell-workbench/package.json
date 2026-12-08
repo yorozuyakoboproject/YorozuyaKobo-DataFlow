@@ -1,0 +1,7 @@
+{
+  "name": "@workbench/plugin-shell-workbench",
+  "version": "1.0.0",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": { "@workbench/sdk": "*", "@workbench/ui-solid": "*", "solid-js": "^1.9.5" }
+}

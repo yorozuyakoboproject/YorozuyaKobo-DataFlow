@@ -1,0 +1,11 @@
+{
+  "name": "@workbench/kernel",
+  "version": "1.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@workbench/sdk": "*"
+  }
+}

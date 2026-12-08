@@ -27,6 +27,7 @@ function crossOriginIsolationHeaders(): Plugin {
 }
 
 export default defineConfig({
+  base: process.env.VITE_BASE || './',
   plugins: [solid(), crossOriginIsolationHeaders()],
   resolve: {
     alias: {

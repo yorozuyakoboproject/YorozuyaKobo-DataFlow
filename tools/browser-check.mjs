@@ -47,11 +47,12 @@ try {
   }
 
   // 3) Verify built /assets/*.js entry bundle referenced by dist/index.html is served with 200
-  const assetMatch = indexRes.body.match(/src="(\/assets\/[^"]+\.js)"/);
+  const assetMatch = indexRes.body.match(/src="(\.?\/assets\/[^"]+\.js)"/);
   if (!assetMatch) throw new Error('built JS asset link not found in dist/index.html');
-  const assetRes = await fetchText(`http://127.0.0.1:${port}${assetMatch[1]}`);
+  const assetPath = assetMatch[1].startsWith('./') ? assetMatch[1].slice(1) : assetMatch[1];
+  const assetRes = await fetchText(`http://127.0.0.1:${port}${assetPath}`);
   if (assetRes.status !== 200 || assetRes.body.length < 1024) {
-    throw new Error(`built JS asset ${assetMatch[1]} failed (status=${assetRes.status})`);
+    throw new Error(`built JS asset ${assetPath} failed (status=${assetRes.status})`);
   }
 
   // 4) Verify malformed percent-encoded URL safely returns 400 without crashing server

@@ -112,3 +112,9 @@ export default definePlugin({
   },
 });
 ```
+
+## 在线插件市场与部署（Vercel / GitHub Pages）
+
+- **官方在线插件市场**：插件管理器默认拉取 [yorozuyakoboproject/plugins](https://github.com/yorozuyakoboproject/plugins) 的 jsDelivr CDN 注册表（`https://cdn.jsdelivr.net/gh/yorozuyakoboproject/plugins@dist/dataflow/registry.json`），安装展开包时逐文件校验 `manifest.json`、入口脚本与样式的 SHA-256 哈希。
+- **Vercel 部署**：根目录内置 [vercel.json](vercel.json)，自动以 `npm run build` 构建 `dist/` 并下发 `COOP: same-origin` + `COEP: credentialless` 响应头，直接启用 `SharedArrayBuffer` 同时兼容跨源 CDN 拉取插件。
+- **GitHub Pages 部署**：内置 `.github/workflows/deploy-pages.yml`、相对 `base: './'` 与按需启用的 `coi-serviceworker.js`（仅在未跨源隔离的 HTTPS 静态托管环境注册，Vercel 与本地开发自动跳过），在仓库 Settings → Pages 将 Source 选为 **GitHub Actions** 即可自动发布。

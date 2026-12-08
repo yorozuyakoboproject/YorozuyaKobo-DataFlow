@@ -1343,7 +1343,7 @@ export function WorkbenchShellView(props: { ctx: PluginContext }) {
         <div class="wb-brand">
           <div class="wb-brand-identity" title={tr('shell.brand.title')}>
             <span class="wb-brand-mark" aria-hidden="true">
-              <img src="/platform-logo.svg" alt="" width="28" height="28" />
+              <img src="./platform-logo.svg" alt="" width="28" height="28" />
             </span>
             <div class="wb-brand-copy">
               <h1>Yorozuya Kobo</h1>

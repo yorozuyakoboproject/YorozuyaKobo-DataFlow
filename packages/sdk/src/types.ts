@@ -657,11 +657,56 @@ export interface PluginIntrospection {
   capabilities: readonly CapabilityCheck[];
 }
 
+export interface LocalizedText {
+  en: string;
+  'zh-CN'?: string;
+  ja?: string;
+}
+
+export interface RegistryPluginEntry {
+  id: string;
+  slug: string;
+  tier: 'official' | 'community';
+  host: string;
+  kind: string;
+  version: string;
+  apiVersion: number;
+  manifestSchemaVersion: number;
+  name: string | LocalizedText;
+  summary: string | LocalizedText;
+  tags: readonly string[];
+  author: string;
+  repo?: string;
+  homepage?: string;
+  license?: string;
+  manifestUrl: string;
+  resolvedManifestUrl: string;
+  iconUrl?: string;
+  files: Record<string, string>;
+  size: number;
+  sha256: string;
+  hostMeta?: Record<string, unknown>;
+}
+
+export interface RegistryIndexDocument {
+  registrySchema: number;
+  host: string;
+  repository?: string;
+  generatedAt?: string;
+  sourceUrl: string;
+  plugins: readonly RegistryPluginEntry[];
+}
+
 export interface PluginManagerService {
   readonly plugins: ReadonlySignal<readonly InstalledPluginRecord[]>;
   enable(pluginId: string): Promise<void>;
   disable(pluginId: string): Promise<void>;
   loadFromUrl(url: string): Promise<InstalledPluginRecord>;
+  loadFromManifest(
+    manifestUrl: string,
+    options?: { expectedHashes?: Record<string, string>; persist?: boolean },
+  ): Promise<InstalledPluginRecord>;
+  fetchRegistry(registryUrl: string): Promise<RegistryIndexDocument>;
   loadFromCode(code: string, name?: string): Promise<InstalledPluginRecord>;
   reload(pluginId: string): Promise<void>;
   uninstall(pluginId: string): Promise<void>;

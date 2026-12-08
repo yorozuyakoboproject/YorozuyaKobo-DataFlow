@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
   ArrayBufferPool,
@@ -887,5 +888,143 @@ describe('P2/P3 closure regressions (async teardown, builtin override guard, Wor
 
     reader.dispose?.();
     ring.dispose();
+  });
+
+  it('11. fetches dataflow plugin registry, verifies per-file SHA-256 in loadFromManifest(), and rejects tampered bytes or wrong hosts', async () => {
+    const k = new WorkbenchKernel();
+    await k.boot();
+
+    const manifestObj = {
+      schemaVersion: 1,
+      apiVersion: 1,
+      id: 'ext.test.registry-widget',
+      name: 'Registry Test Widget',
+      version: '1.2.3',
+      sdkVersion: '^1.0.0',
+      runtime: 'main',
+      entry: 'index.js',
+      style: 'style.css',
+    };
+    const manifestJson = JSON.stringify(manifestObj);
+    const entryJs = `
+      export default {
+        manifest: {
+          id: 'ext.test.registry-widget',
+          name: 'Registry Test Widget',
+          version: '1.2.3',
+          sdkVersion: '^1.0.0',
+          runtime: 'main',
+        },
+        setup(ctx) {
+          ctx.registerWidget({
+            type: 'ext-reg-test',
+            title: 'Registry Test Widget',
+            renderSurface: 'dom',
+            ports: [],
+            defaultConfig: {},
+            mount: () => () => {},
+          });
+        },
+      };
+    `;
+    const styleCss = '.ext-reg-test { color: cyan; }';
+
+    const sha = (s: string) => createHash('sha256').update(Buffer.from(s, 'utf8')).digest('hex');
+    const filesMap = {
+      'manifest.json': sha(manifestJson),
+      'index.js': sha(entryJs),
+      'style.css': sha(styleCss),
+    };
+    const registryJson = JSON.stringify({
+      registrySchema: 1,
+      host: 'dataflow',
+      plugins: [
+        {
+          id: manifestObj.id,
+          slug: 'registry-widget',
+          tier: 'official',
+          host: 'dataflow',
+          kind: 'widget',
+          version: manifestObj.version,
+          apiVersion: 1,
+          manifestSchemaVersion: 1,
+          name: { en: 'Registry Test Widget', 'zh-CN': '注册表测试控件' },
+          summary: { en: 'Test entry', 'zh-CN': '测试条目' },
+          tags: ['test'],
+          author: 'tester',
+          manifestUrl: './official/registry-widget/1.2.3/manifest.json',
+          files: filesMap,
+          size: manifestJson.length + entryJs.length + styleCss.length,
+          sha256: sha(manifestJson + entryJs + styleCss),
+        },
+      ],
+    });
+    const wrongHostJson = JSON.stringify({ registrySchema: 1, host: 'hakeidecode', plugins: [] });
+
+    let tamperEntry = false;
+    const origFetch = globalThis.fetch;
+    const origCreateObjectURL = URL.createObjectURL;
+    const origRevokeObjectURL = URL.revokeObjectURL;
+
+    const base = 'https://cdn.jsdelivr.net/gh/yorozuyakoboproject/plugins@dist/dataflow/';
+    const routes: Record<string, () => string> = {
+      [`${base}registry.json`]: () => registryJson,
+      [`${base}wrong.json`]: () => wrongHostJson,
+      [`${base}official/registry-widget/1.2.3/manifest.json`]: () => manifestJson,
+      [`${base}official/registry-widget/1.2.3/index.js`]: () => (tamperEntry ? `${entryJs}\n// tampered` : entryJs),
+      [`${base}official/registry-widget/1.2.3/style.css`]: () => styleCss,
+    };
+
+    globalThis.fetch = (async (input: string | URL | Request) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      const bodyFn = routes[url];
+      if (!bodyFn) return new Response('Not Found', { status: 404 });
+      return new Response(bodyFn(), { status: 200 });
+    }) as typeof fetch;
+
+    const blobCodeMap = new Map<string, string>();
+    let blobSeq = 0;
+    URL.createObjectURL = (obj: Blob | MediaSource) => {
+      if (obj instanceof Blob) {
+        const id = `blob-shim-${++blobSeq}`;
+        // Synchronously encode our known entryJs into data URL so Node ESM dynamic import works
+        const src = blobCodeMap.get(id) ?? entryJs;
+        return `data:text/javascript;base64,${Buffer.from(src, 'utf8').toString('base64')}`;
+      }
+      return origCreateObjectURL(obj);
+    };
+    URL.revokeObjectURL = () => {};
+
+    try {
+      // 11a) Rejects non-HTTPS remote registry & wrong host
+      await expect(k.plugins.fetchRegistry('http://example.com/registry.json')).rejects.toThrowError(KernelError);
+      await expect(k.plugins.fetchRegistry(`${base}wrong.json`)).rejects.toThrow(/dataflow/);
+
+      // 11b) Parses valid registry & installs with verified SHA-256 hashes
+      const reg = await k.plugins.fetchRegistry(`${base}registry.json`);
+      expect(reg.plugins).toHaveLength(1);
+      expect(reg.plugins[0].resolvedManifestUrl).toBe(`${base}official/registry-widget/1.2.3/manifest.json`);
+
+      const installed = await k.plugins.loadFromManifest(reg.plugins[0].resolvedManifestUrl, {
+        expectedHashes: reg.plugins[0].files,
+        persist: false,
+      });
+      expect(installed.status).toBe('active');
+      expect(k.ui.widgetDefinitions().some((w) => w.type === 'ext-reg-test')).toBe(true);
+
+      // 11c) Tampering 1 byte of entry JS MUST fail SHA-256 verification before code execution!
+      tamperEntry = true;
+      await expect(
+        k.plugins.loadFromManifest(reg.plugins[0].resolvedManifestUrl, {
+          expectedHashes: reg.plugins[0].files,
+          persist: false,
+        }),
+      ).rejects.toThrow(/SHA-256/);
+    } finally {
+      globalThis.fetch = origFetch;
+      URL.createObjectURL = origCreateObjectURL;
+      URL.revokeObjectURL = origRevokeObjectURL;
+      await k.dispose();
+    }
   });
 });

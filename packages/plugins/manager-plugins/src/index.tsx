@@ -1,10 +1,21 @@
-import { createMemo, createSignal, For, Show } from 'solid-js';
+import { createMemo, createSignal, For, onMount, Show } from 'solid-js';
 import {
+  DEFAULT_PLUGIN_REGISTRY_URL,
   definePlugin,
+  type LocalizedText,
+  type RegistryPluginEntry,
   type ViewMountProps,
   type WorkspaceSnapshot,
 } from '@workbench/sdk';
 import { mountSolid, useI18n, useSdkSignal } from '@workbench/ui-solid';
+
+const REGISTRY_URL_STORAGE_KEY = 'wb:plugin-registry-url';
+
+function pickLocalized(value: string | LocalizedText, isEn: boolean): string {
+  if (typeof value === 'string') return value;
+  if (isEn) return value.en || value['zh-CN'] || '';
+  return value['zh-CN'] || value.en || '';
+}
 
 export const PLUGINS_VIEW_ID = 'view.plugins';
 
@@ -58,7 +69,7 @@ export default definePlugin({
 
 function PluginManagerView(props: ViewMountProps) {
   const plugins = useSdkSignal(props.ctx.plugins.plugins);
-  const { tx, tOr } = useI18n(props.ctx);
+  const { tx, tOr, isEn } = useI18n(props.ctx);
   const pluginIds = createMemo(
     () => plugins().map((p) => p.manifest.id),
     [],
@@ -67,8 +78,58 @@ function PluginManagerView(props: ViewMountProps) {
   const getPlugin = (id: string) => plugins().find((p) => p.manifest.id === id);
   const [urlInput, setUrlInput] = createSignal('');
   const [loading, setLoading] = createSignal(false);
+  const [registryUrl, setRegistryUrl] = createSignal(
+    props.ctx.storage.get<string>(REGISTRY_URL_STORAGE_KEY, DEFAULT_PLUGIN_REGISTRY_URL) || DEFAULT_PLUGIN_REGISTRY_URL,
+  );
+  const [registryPlugins, setRegistryPlugins] = createSignal<readonly RegistryPluginEntry[]>([]);
+  const [registryLoading, setRegistryLoading] = createSignal(false);
+  const [registryError, setRegistryError] = createSignal<string | null>(null);
+  const [installingId, setInstallingId] = createSignal<string | null>(null);
   let fileInputRef: HTMLInputElement | undefined;
   let workspaceInputRef: HTMLInputElement | undefined;
+
+  const refreshRegistry = async (customUrl?: string) => {
+    const target = (customUrl ?? registryUrl()).trim() || DEFAULT_PLUGIN_REGISTRY_URL;
+    setRegistryLoading(true);
+    setRegistryError(null);
+    try {
+      const doc = await props.ctx.plugins.fetchRegistry(target);
+      setRegistryPlugins(doc.plugins);
+      props.ctx.storage.set(REGISTRY_URL_STORAGE_KEY, doc.sourceUrl);
+      setRegistryUrl(doc.sourceUrl);
+    } catch (err) {
+      setRegistryError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setRegistryLoading(false);
+    }
+  };
+
+  onMount(() => {
+    void refreshRegistry();
+  });
+
+  const handleInstallFromRegistry = async (entry: RegistryPluginEntry) => {
+    setInstallingId(entry.id);
+    try {
+      const rec = await props.ctx.plugins.loadFromManifest(entry.resolvedManifestUrl, {
+        expectedHashes: entry.files,
+      });
+      const displayName = pickLocalized(entry.name, isEn());
+      props.ctx.ui.showToast(
+        tx(
+          `已完成 SHA-256 校验并安装插件「${displayName}」(${rec.manifest.version})`,
+          `SHA-256 verified and installed "${displayName}" (v${rec.manifest.version})`,
+        ),
+      );
+    } catch (err) {
+      props.ctx.ui.showToast(
+        tx(`安装失败：${err instanceof Error ? err.message : String(err)}`, `Install failed: ${err instanceof Error ? err.message : String(err)}`),
+        true,
+      );
+    } finally {
+      setInstallingId(null);
+    }
+  };
 
   const handleLoadUrl = async (e: Event) => {
     e.preventDefault();
@@ -196,10 +257,90 @@ function PluginManagerView(props: ViewMountProps) {
       </header>
 
       <div class="wb-mgr-actions">
+        <form
+          class="wb-url-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void refreshRegistry();
+          }}
+        >
+          <input
+            type="url"
+            placeholder={tx('在线插件源 URL (https://.../dataflow/registry.json)', 'Plugin Registry URL (https://.../dataflow/registry.json)')}
+            value={registryUrl()}
+            onInput={(e) => setRegistryUrl(e.currentTarget.value)}
+          />
+          <button type="submit" class="wb-btn-secondary" disabled={registryLoading()}>
+            {registryLoading() ? tx('拉取中…', 'Loading…') : tx('刷新插件市场', 'Refresh Market')}
+          </button>
+          <Show when={registryUrl() !== DEFAULT_PLUGIN_REGISTRY_URL}>
+            <button
+              type="button"
+              class="wb-btn-ghost"
+              onClick={() => {
+                setRegistryUrl(DEFAULT_PLUGIN_REGISTRY_URL);
+                void refreshRegistry(DEFAULT_PLUGIN_REGISTRY_URL);
+              }}
+            >
+              {tx('恢复官方源', 'Default Source')}
+            </button>
+          </Show>
+        </form>
+
+        <Show when={registryError()}>
+          {(err) => (
+            <p class="wb-inline-error">
+              {tx(`在线插件市场拉取失败：${err()}`, `Registry fetch failed: ${err()}`)}
+            </p>
+          )}
+        </Show>
+
+        <Show when={registryPlugins().length > 0}>
+          <div class="wb-plugin-list">
+            <For each={registryPlugins()}>
+              {(entry) => {
+                const installed = () => getPlugin(entry.id);
+                const sameVersion = () => installed()?.manifest.version === entry.version;
+                return (
+                  <div class="wb-plugin-item">
+                    <div class="wb-plugin-meta">
+                      <div class="wb-plugin-title-row">
+                        <strong>{pickLocalized(entry.name, isEn())}</strong>
+                        <span class={`wb-badge ${entry.tier === 'official' ? 'is-ext' : ''}`}>
+                          {entry.tier === 'official' ? tx('官方源', 'Official') : tx('社区源', 'Community')}
+                        </span>
+                        <span class="wb-badge wb-mono">SHA-256</span>
+                        <span class="wb-muted wb-mono">v{entry.version}</span>
+                      </div>
+                      <p class="wb-muted">{pickLocalized(entry.summary, isEn())}</p>
+                    </div>
+                    <div class="wb-plugin-ops">
+                      <button
+                        type="button"
+                        class="wb-btn-primary"
+                        disabled={installingId() === entry.id}
+                        onClick={() => void handleInstallFromRegistry(entry)}
+                      >
+                        {installingId() === entry.id
+                          ? tx('校验安装中…', 'Installing…')
+                          : sameVersion()
+                            ? tx('重新安装', 'Reinstall')
+                            : installed()
+                              ? tx('更新', 'Update')
+                              : tx('安装', 'Install')}
+                      </button>
+                    </div>
+                  </div>
+                );
+              }}
+            </For>
+          </div>
+        </Show>
+
         <form class="wb-url-form" onSubmit={handleLoadUrl}>
           <input
             type="url"
-            placeholder={tx('输入外部 ESM 插件 URL (https://.../plugin.mjs)', 'Enter external ESM plugin URL (https://.../plugin.mjs)')}
+            placeholder={tx('输入外部插件 manifest.json 或 ESM 脚本 URL', 'Enter external manifest.json or ESM plugin URL')}
             value={urlInput()}
             onInput={(e) => setUrlInput(e.currentTarget.value)}
           />
